@@ -2,6 +2,12 @@ require('dotenv').config();
 const express=require('express'),cors=require('cors'),helmet=require('helmet'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),rateLimit=require('express-rate-limit'),{Pool}=require('pg');
 const app=express(),pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.PGSSL==='true'?{rejectUnauthorized:true}:undefined});
 app.use(helmet());app.use(cors({origin:(process.env.ALLOWED_ORIGINS||'http://localhost:8080').split(',')}));app.use(express.json({limit:'1mb'}));
+app.get('/', (_req, res) => {
+  res.json({
+    service: 'VervaHire API',
+    status: 'running'
+  });
+});
 const authLimit=rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:true,legacyHeaders:false});
 const tokenFor=u=>jwt.sign({sub:u.id,email:u.email,role:u.role},process.env.JWT_SECRET,{expiresIn:'2h',issuer:'vervahire',audience:'vervahire-web'});
 function auth(req,res,next){try{const t=(req.headers.authorization||'').replace(/^Bearer /,'');if(!t||t===req.headers.authorization)throw Error();req.user=jwt.verify(t,process.env.JWT_SECRET,{issuer:'vervahire',audience:'vervahire-web'});next()}catch{return res.status(401).json({error:'Sign in required'})}}
